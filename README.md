@@ -18,14 +18,13 @@ project explored whether routinely collected health measurements, lifestyle info
 wearable-device data could help identify patients who may benefit from earlier clinical
 follow-up.
 
-The analysis used **5,500 patient records** and examined two related tasks:
+The analysis used **5,500 patient records** and looked at two related questions: how high a
+patient's cardiovascular risk is on a **0 to 100** scale, and whether a patient belongs in the
+**Low, Medium, or High** risk group.
 
-1. Predicting a cardiovascular risk score from **0 to 100**.
-2. Assigning patients to **Low, Medium, or High** risk groups.
-
-The models reproduced the calculated risk score with high accuracy and correctly classified
-most patients into the appropriate risk group. In particular, the classification model
-identified **98% of High-risk patients** in the test data.
+Risk scores were reproduced with high accuracy, and most patients were placed in the
+appropriate risk group. In particular, **98% of High-risk patients** in the test data were
+correctly identified.
 
 The analysis also found that **blood pressure** was by far the strongest predictor of risk,
 followed by cholesterol, BMI, and age. Among factors that patients can potentially modify,
@@ -50,7 +49,7 @@ Clinicians often see more patients than they can investigate in depth. This crea
 practical triage problem: using information already collected during a routine check-up, can
 we identify which patients may deserve earlier attention?
 
-The intended use is **not automated diagnosis**. Instead, a future validated model could
+The intended use is **not automated diagnosis**. Instead, a future validated approach could
 support a primary-care or population-health team in deciding which patients should be reviewed
 sooner rather than waiting until their next routine visit.
 
@@ -73,40 +72,23 @@ medical care, patient questionnaires, or wearable activity trackers.
 
 ---
 
-## 3. What the Models Were Asked to Predict
+## 3. Main Findings
 
-Two complementary approaches were evaluated.
+### 3.1 Risk scores were estimated accurately
 
-**3.1 Risk-score prediction.** The first task was to predict a patient's cardiovascular risk
-as a numerical score on a 0–100 scale. This provides a more detailed estimate of where a
-patient lies on the risk spectrum.
+Predicted risk scores were typically within a few points of the calculated risk score on the
+0–100 scale, and roughly **88% of patients** were within 5 points. The relationships behind
+the risk score were therefore reproduced very closely.
 
-**3.2 Risk-category prediction.** The second task was to classify patients into three groups —
-**Low**, **Medium**, or **High** risk. This format is easier to use for triage because it
-directly supports prioritization of patients for clinical review.
+### 3.2 Most patients were assigned to the correct risk group
 
----
+Approximately **95% of patients** were placed in the correct Low, Medium, or High risk
+category. Importantly, this held across all three groups rather than being driven only by the
+most common category.
 
-## 4. Main Findings
+### 3.3 High-risk patients were rarely missed
 
-### 4.1 Risk scores were predicted accurately
-
-The risk-score model achieved a typical prediction error of approximately **±3.3 points** on
-the 0–100 scale. Approximately **88% of patients** were predicted within 5 points of their
-calculated risk score.
-
-These results indicate that the model was able to reproduce the risk-score structure in the
-dataset very closely.
-
-### 4.2 Most patients were assigned to the correct risk group
-
-The classification model placed approximately **95% of patients** into the correct Low,
-Medium, or High risk category. Importantly, performance was strong across all three groups
-rather than being driven only by the most common category.
-
-### 4.3 High-risk patients were rarely missed
-
-Of 283 High-risk patients in the test data, the model correctly identified **277 (≈98%)**.
+Of 283 High-risk patients in the test data, **277 (≈98%)** were correctly identified.
 
 The six High-risk patients who were missed were classified as **Medium** risk, not Low risk.
 In addition, **no patient was incorrectly moved by more than one risk category**.
@@ -117,7 +99,7 @@ whose true risk is lower.
 
 ---
 
-## 5. Which Factors Matter Most?
+## 4. Which Factors Matter Most?
 
 The analysis consistently identified **blood pressure** as the strongest signal associated
 with cardiovascular risk. The approximate ranking was:
@@ -125,12 +107,12 @@ with cardiovascular risk. The approximate ranking was:
 > blood pressure ≫ cholesterol > BMI ≈ age > diet quality ≈ physical activity > smoking >
 > family history
 
-This result is reassuring, because the model's strongest signals broadly agree with
-established cardiovascular knowledge rather than depending on unexpected patterns in the data.
+This result is reassuring, because the strongest signals broadly agree with established
+cardiovascular knowledge rather than depending on unexpected patterns in the data.
 
 ---
 
-## 6. Modifiable Risk Factors
+## 5. Modifiable Risk Factors
 
 Some cardiovascular risk factors cannot be changed — for example **age** and **family
 history**. Others are potentially modifiable.
@@ -146,37 +128,7 @@ cause the calculated risk score or real cardiovascular risk to fall.
 
 ---
 
-## 7. Simple Models Performed Best
-
-A total of **12 models** were evaluated, including more sophisticated machine-learning
-approaches. More complicated models did not outperform the simpler classical methods.
-
-This is potentially advantageous for future healthcare use, because a simpler model is:
-
-- Easier to understand and explain to clinicians
-- Easier to audit
-- Faster to retrain
-- More transparent about how individual factors contribute to a prediction
-
-In a clinical decision-support setting, interpretability can be particularly valuable.
-
----
-
-## 8. An Important Modelling Lesson
-
-One of the largest improvements in model performance did not come from sophisticated algorithm
-tuning. Instead, careful inspection revealed that the model could generate **impossible
-negative risk scores** for some of the healthiest patients.
-
-Constraining predictions to the valid 0–100 range improved performance more than the entire
-automated search over model settings did.
-
-This illustrates a practical lesson: understanding the meaning and constraints of the data can
-sometimes be more valuable than increasing model complexity.
-
----
-
-## 9. Important Limitation
+## 6. Important Limitation
 
 **These results are not clinical validation.**
 
@@ -184,20 +136,20 @@ The target risk score in this dataset is a *calculated* score, not an observed c
 outcome. The dataset does not establish whether individual patients later experienced a heart
 attack, a stroke, or another cardiovascular event.
 
-The models are therefore primarily demonstrating that they can reproduce the relationships
-behind the calculated risk score — an easier problem than predicting real cardiovascular
-disease. Consequently, figures such as *95% correct risk classification* or *98% High-risk
-detection* should **not** be presented as evidence that the model would achieve the same
-performance in a real clinical environment.
+The analysis therefore primarily demonstrates that the relationships behind the calculated
+risk score can be reproduced — an easier problem than predicting real cardiovascular disease.
+Consequently, figures such as *95% correct risk classification* or *98% High-risk detection*
+should **not** be presented as evidence that the same performance would be achieved in a real
+clinical environment.
 
-What remains useful is the **relative picture**: which factors appear most important, how
-their importance compares, and which modelling approaches perform best on this dataset.
+What remains useful is the **relative picture**: which factors appear most important, and how
+their importance compares.
 
 ---
 
-## 10. Potential Clinical Use
+## 7. Potential Clinical Use
 
-If validated on real patient outcomes, this type of model could eventually serve as a
+If validated on real patient outcomes, this type of approach could eventually serve as a
 decision-support and triage tool. A clinician-facing system could display:
 
 - Predicted risk score
@@ -211,63 +163,62 @@ Final decisions should remain with qualified healthcare professionals.
 
 ---
 
-## 11. Recommended Actions
+## 8. Recommended Actions
 
-**11.1 Use the model as a triage concept, not a diagnostic system.** It should be viewed as a
-way to prioritize patients for review rather than to make autonomous clinical decisions.
+**8.1 Treat this as a triage concept, not a diagnostic system.** It should be viewed as a way
+to prioritize patients for review rather than to make autonomous clinical decisions.
 
-**11.2 Pay particular attention to the Medium-risk group.** Most classification errors occur
-near the boundaries between Low/Medium and Medium/High risk, so patients close to these
-thresholds may benefit most from human review.
+**8.2 Pay particular attention to the Medium-risk group.** Most errors occur near the
+boundaries between Low/Medium and Medium/High risk, so patients close to these thresholds may
+benefit most from human review.
 
-**11.3 Prioritize blood-pressure management.** Blood pressure was the dominant risk signal in
+**8.3 Prioritize blood-pressure management.** Blood pressure was the dominant risk signal in
 the dataset and should therefore receive particular attention in follow-up.
 
-**11.4 Focus lifestyle counselling on actionable factors.** Physical activity, daily steps, and
+**8.4 Focus lifestyle counselling on actionable factors.** Physical activity, daily steps, and
 diet quality were among the strongest modifiable factors identified. Wearable-device
 information such as daily step counts may provide useful additional signal.
 
 ---
 
-## 12. Stakeholders and Potential Value
+## 9. Stakeholders and Potential Value
 
 The potential value of this work is not simply producing another cardiovascular risk score.
 Its broader value is helping healthcare teams decide which patients may need attention first,
 why they may be at higher risk, and which potentially modifiable factors could be discussed
 during follow-up.
 
-Because the model has not yet been validated against observed cardiovascular events, the
+Because this work has not yet been validated against observed cardiovascular events, the
 benefits described below should be considered **potential** benefits rather than demonstrated
 clinical or financial outcomes.
 
-### 12.1 Primary-care teams and clinicians
+### 9.1 Primary-care teams and clinicians
 
 Primary-care teams are the most direct potential users of this approach. Clinicians often
-manage large patient populations with limited time for additional follow-up. A validated
-risk-stratification model could help organize patients according to predicted need:
+manage large patient populations with limited time for additional follow-up. Validated risk
+stratification could help organize patients according to predicted need:
 
 - **High risk** — prioritize for earlier clinician review
 - **Medium risk** — consider for additional review, particularly near decision thresholds
 - **Low risk** — generally remain in routine follow-up, subject to clinical judgment
 
-The model could also provide more than a risk category: a clinician-facing system could show
-the predicted score together with the main contributing factors, such as blood pressure,
+More than a risk category could be provided: a clinician-facing system could show the
+predicted score together with the main contributing factors, such as blood pressure,
 cholesterol, BMI, or physical activity. The potential benefit is better prioritization and more
 interpretable decision support — not automated diagnosis.
 
-### 12.2 Population-health teams and healthcare organizations
+### 9.2 Population-health teams and healthcare organizations
 
 Instead of reviewing thousands of patients individually, a population-health team could
-potentially use a validated model to identify groups with higher predicted risk, prioritize
-limited follow-up capacity, target preventive programs more efficiently, examine which risk
-factors are most common in a high-risk population, and track changes in risk patterns over
-time.
+potentially identify groups with higher predicted risk, prioritize limited follow-up capacity,
+target preventive programs more efficiently, examine which risk factors are most common in a
+high-risk population, and track changes in risk patterns over time.
 
 The central organizational value is more targeted allocation of preventive-care resources.
-This does not yet demonstrate that the model reduces healthcare costs or cardiovascular
-events; those outcomes would require prospective clinical evaluation.
+This does not yet demonstrate reduced healthcare costs or fewer cardiovascular events; those
+outcomes would require prospective clinical evaluation.
 
-### 12.3 Patients
+### 9.3 Patients
 
 For patients, the potential benefit is not simply being told that their risk is Low, Medium,
 or High. A more useful system could explain which factors contributed most strongly to the
@@ -282,7 +233,7 @@ This could support a more focused conversation between the patient and clinician
 prevention and lifestyle. However, the current study identifies associations, not causal
 effects.
 
-### 12.4 Digital-health and wearable-technology organizations
+### 9.4 Digital-health and wearable-technology organizations
 
 The inclusion of daily step counts and physical-activity information creates a potential use
 case for digital-health research. A relevant future question is:
@@ -293,11 +244,11 @@ case for digital-health research. A relevant future question is:
 The current project shows that activity and step-count variables carry predictive information
 within this dataset, but it does not yet establish their incremental clinical value.
 
-### 12.5 Researchers
+### 9.5 Researchers
 
 Researchers may use this work as a foundation for several follow-up questions:
 
-- Does the modelling approach generalize to cohorts with observed cardiovascular events?
+- Does the approach generalize to cohorts with observed cardiovascular events?
 - Do wearable and lifestyle variables improve prediction beyond established clinical factors?
 - Do changes in modifiable factors correspond to changes in future cardiovascular outcomes?
 - How stable is performance across age, sex, demographic, and clinical subgroups?
@@ -307,19 +258,20 @@ Researchers may use this work as a foundation for several follow-up questions:
 The most important research priority remains **external validation using real cardiovascular
 outcomes**.
 
-### 12.6 Potential operational and economic value
+### 9.6 Potential operational and economic value
 
-A validated model could potentially improve resource allocation by directing limited follow-up
-capacity toward patients with greater predicted risk. The proposed pathway is:
+Validated risk stratification could potentially improve resource allocation by directing
+limited follow-up capacity toward patients with greater predicted risk. The proposed pathway
+is:
 
 > risk stratification → more targeted follow-up → earlier preventive attention → potentially
 > better outcomes and more efficient use of clinical resources
 
 The final steps in this pathway have not been demonstrated by the current study. It would
-therefore be inappropriate to claim at this stage that the model reduces costs, prevents
+therefore be inappropriate to claim at this stage that this work reduces costs, prevents
 cardiovascular events, or improves patient outcomes.
 
-### 12.7 Overall stakeholder value
+### 9.7 Overall stakeholder value
 
 | Stakeholder | Potential value |
 |---|---|
@@ -336,45 +288,44 @@ while leaving diagnosis and treatment decisions with healthcare professionals.
 
 ---
 
-## 13. Next Steps
+## 10. Next Steps
 
-**13.1 Validate on real cardiovascular outcomes.** This is the most important next step. The
+**10.1 Validate on real cardiovascular outcomes.** This is the most important next step. The
 analysis should be repeated using a cohort containing observed cardiac events (for example,
 appropriate Framingham or MIMIC data). Only then can real-world predictive performance be
 assessed.
 
-**13.2 Adjust sensitivity to clinical capacity.** A future model can be configured to identify
+**10.2 Adjust sensitivity to clinical capacity.** Future work can be configured to identify
 more High-risk patients, but greater sensitivity also generates more patients requiring
 follow-up. The appropriate balance should reflect the clinic's available resources and the
 clinical cost of missed High-risk cases.
 
-**13.3 Prospectively investigate modifiable factors.** Future research should examine whether
+**10.3 Prospectively investigate modifiable factors.** Future research should examine whether
 interventions involving activity, daily steps, sleep, or diet actually lead to meaningful
 reductions in cardiovascular risk — moving from identifying correlations toward evidence that
 can support care recommendations.
 
-**13.4 Develop a clinician-facing interface.** A useful interface should not present a single
+**10.4 Develop a clinician-facing interface.** A useful interface should not present a single
 unexplained number. It should show the predicted score, its uncertainty, the risk category, and
 the major contributing factors together, so clinicians can understand and critically evaluate
 the output.
 
 ---
 
-## 14. Conclusion
+## 11. Conclusion
 
-This project demonstrates that routine clinical measurements, lifestyle information, and
+This project shows that routine clinical measurements, lifestyle information, and
 wearable-device data contain a strong signal related to the calculated cardiovascular risk
 score. The analysis found that:
 
-- Risk scores could be reproduced with relatively small error (±3.3 points on a 0–100 scale).
+- Risk scores could be reproduced with relatively small error.
 - Approximately **95%** of patients were assigned to the correct risk category.
 - Approximately **98%** of High-risk patients were identified.
 - **Blood pressure** was by far the strongest factor.
 - Physical activity, daily steps, and diet quality were the most important modifiable factors.
-- Simple, interpretable models performed as well as or better than more complex alternatives.
 
-The most important conclusion, however, is not that the model is ready for clinical use. It
-should be considered a **promising triage concept that now requires validation against real
+The most important conclusion, however, is not that this is ready for clinical use. It should
+be considered a **promising triage concept that now requires validation against real
 cardiovascular outcomes**.
 
 The long-term goal is not to replace clinical judgment, but to help healthcare professionals
