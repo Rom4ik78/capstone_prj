@@ -15,10 +15,17 @@ by *vishardmehta* on Kaggle.
 - 5,500 patient records · 14 input features · no missing values
 - Two targets: continuous `heart_disease_risk_score` (0–100) and its `risk_category` binning
 
-Features span **demographics & body** (age, BMI), **cardiovascular measurements** (systolic
-and diastolic blood pressure, cholesterol, resting heart rate), **lifestyle** (smoking status,
-daily steps, physical activity, sleep, alcohol, diet quality, stress level), and **history**
-(family history of heart disease).
+The 14 inputs group the way the research question asks about them — the same grouping used in
+the notebook and in [`README.md`](README.md):
+
+| Group | Inputs |
+|---|---|
+| **Clinical & history** | `systolic_bp`, `diastolic_bp`, `cholesterol_mg_dl`, `bmi`, `age`, `family_history_heart_disease` |
+| **Lifestyle** | `smoking_status`, `alcohol_units_per_week`, `diet_quality_score`, `stress_level` |
+| **Wearable / activity** | `resting_heart_rate`, `daily_steps`, `physical_activity_hours_per_week`, `sleep_hours` |
+
+Resting heart rate and sleep sit with the wearables because that is how a tracker supplies
+them, which is the distinction the research question turns on.
 
 > **Provenance.** This is a modelled/synthetic dataset: `heart_disease_risk_score` is a
 > derived score rather than an observed clinical outcome, and `risk_category` bins it
@@ -33,6 +40,14 @@ daily steps, physical activity, sleep, alcohol, diet quality, stress level), and
 
 ## 📊 Exploratory Data Analysis
 
+![Distributions of the key measurements](images/univariate_distributions.png)
+
+Everything is close to symmetric except `alcohol_units_per_week` (skew ≈ 1.9) — the one
+feature that clearly asks for a log transform. The target is censored: 482 patients (8.8%)
+sit exactly on the 0 floor, a detail that comes back as a modelling problem in finding 2.
+
+![Correlation between measurements and risk score](images/correlation_heatmap.png)
+
 - Blood pressure is the strongest signal: systolic (r ≈ 0.90) and diastolic (r ≈ 0.81).
 - Cholesterol (r ≈ 0.85), BMI (r ≈ 0.71), and age (r ≈ 0.69) follow.
 - Protective factors correlate negatively: diet quality (r ≈ −0.53), physical activity
@@ -40,9 +55,20 @@ daily steps, physical activity, sleep, alcohol, diet quality, stress level), and
 - `risk_category` is moderately imbalanced (Medium 2,244 · Low 1,838 · High 1,418), which
   drives the choice of evaluation metric below.
 
-The resulting ranking of the raw inputs — blood pressure ≫ cholesterol > BMI ≈ age > diet
-quality ≈ physical activity > smoking > family history — is the same ordering the fitted
-models recover independently, which cross-checks both.
+Ranking the continuous and ordinal inputs by |r| gives: systolic BP ≫ cholesterol >
+diastolic BP > BMI ≈ age > diet quality ≈ physical activity > daily steps > resting heart
+rate > stress > alcohol > sleep. The two categorical inputs are not in that matrix; their
+group means point the same way — current smokers average ≈ 58 risk points against ≈ 31 for
+never-smokers, and a family history shifts the mean by ≈ 9 points.
+
+![Risk score by smoking status and family history](images/categorical_vs_risk_score.png)
+
+![How each measurement separates the risk classes](images/class_separation_boxplots.png)
+
+The four strongest continuous drivers separate Low / Medium / High on their own, which is the
+first hint that a linear decision boundary will be enough. The models' own ranking of the
+inputs is related but *not* identical to this one — see finding 5, where the two are compared
+directly.
 
 ---
 
@@ -74,14 +100,20 @@ identically at train and inference time via `engineer_features`.
 ### Preprocessing
 
 `StandardScaler` for continuous features · `OneHotEncoder` for categoricals · median
-imputation for the guarded ratios — all inside a scikit-learn `Pipeline` + `ColumnTransformer`
-so every transformer fits on training data only.
+`SimpleImputer` on the continuous and ordinal blocks (a no-op everywhere except the two
+divide-by-zero-guarded ratios, the only NaNs in the matrix) — all inside a scikit-learn
+`Pipeline` + `ColumnTransformer` so every transformer fits on training data only.
 
 ---
 
 ## 🤖 Models Evaluated
 
-Untuned `LinearRegression` and balanced `LogisticRegression` set the baseline for each track.
+Untuned `LinearRegression` and balanced `LogisticRegression` set the baseline for each track:
+R² **0.9786** / RMSE **3.537** on the risk score, and accuracy **0.9482** / balanced accuracy
+**0.9510** / macro F1 **0.9490** on the category.
+
+![Baseline confusion matrix](images/confusion_matrix.png)
+
 Twelve candidates were then grid-searched, deliberately spanning model families rather than
 tuning one family harder:
 
@@ -99,7 +131,7 @@ tuning one family harder:
   `StratifiedKFold` for classification so every fold keeps the Low/Medium/High mix.
 - Hyperparameters chosen on the **cross-validated training score only**; the 20% test split is
   untouched until the final comparison.
-- **1,095 model fits across 12 candidates**, ~41 s total.
+- **1,095 model fits across 12 candidates**, 41 s total.
 
 Searched grids: `alpha` / `l1_ratio` (Ridge, Lasso, ElasticNet) · `C`, `penalty`, `solver`
 (Logistic Regression) · `n_neighbors`, `weights`, `p` (KNN) · `max_depth`, `min_samples_leaf`,
@@ -135,7 +167,7 @@ cross-check, since a missed High-risk patient is the expensive error.
 | ElasticNet | 0.9789 | 0.9786 | 3.534 | 2.803 | `alpha=0.001, l1_ratio=0.9` |
 | Random Forest | 0.9605 | 0.9664 | 4.434 | 3.436 | `max_depth=None, min_samples_leaf=1, n_estimators=200` |
 | KNN | 0.9385 | 0.9429 | 5.779 | 4.465 | `n_neighbors=11, p=1, weights=distance` |
-| Decision Tree | 0.9263 | 0.9410 | 5.875 | 4.491 | `max_depth=12, min_samples_leaf=10` |
+| Decision Tree | 0.9263 | 0.9410 | 5.875 | 4.491 | `ccp_alpha=0.0, max_depth=12, min_samples_leaf=10` |
 
 **With the 0–100 clipping applied → R² 0.9815, RMSE 3.285, MAE 2.571.**
 
@@ -164,7 +196,7 @@ cross-validation effectively asked for *no* regularization. With 4,400 training 
 candidate.
 
 The flexible models are strictly *worse*: Random Forest (R² 0.966), KNN (0.943) and a pruned
-Decision Tree (0.941) all lose, and the forest costs ~21 s of search against 0.7 s. Trees
+Decision Tree (0.941) all lose, and the forest costs ~20 s of search against 0.7 s. Trees
 predict piecewise-constant values and cannot extrapolate a smooth continuous score, so the
 ceiling is not the algorithm — the target genuinely is close to linear in the engineered
 feature space.
@@ -192,6 +224,8 @@ structure here is linear.
 
 ### 4. No patient is ever misdiagnosed by more than one band
 
+![Tuned confusion matrix](images/tuned_confusion_matrix.png)
+
 | | pred Low | pred Medium | pred High |
 |---|---:|---:|---:|
 | **true Low** | 355 | 13 | 0 |
@@ -207,19 +241,61 @@ true score sits a point or two either side of a threshold.
 
 ### 5. What drives the predictions
 
+Two independent readings — permutation importance and the fitted coefficients — and they
+agree with each other more than either agrees with the raw EDA ranking. That gap is
+informative rather than contradictory, so all three are set side by side here.
+
+![Permutation importance](images/feature_importance.png)
+
+Permutation importance on the held-out test set, computed on the baseline pipelines before
+tuning — the regression baseline *is* the selected model, and the classification baseline
+differs from the winner only by its L1 penalty (ordered by the regression column; `—` means
+the input fell outside the top 12 for that track):
+
+| Input | Regression (R² drop) | Classification (bal-acc drop) |
+|---|---:|---:|
+| `age_systolic_bp` | 0.4318 | 0.0359 |
+| `smoking_status` | 0.1010 | 0.0722 |
+| `age_bmi` | 0.0878 | 0.0557 |
+| `bmi_squared` | 0.0550 | — |
+| `family_history_heart_disease` | 0.0518 | 0.0524 |
+| `cholesterol_squared` | 0.0353 | 0.0157 |
+| `age` | 0.0309 | 0.0376 |
+| `bmi` | 0.0302 | — |
+| `stress_level` | 0.0202 | 0.0107 |
+| `physical_activity_hours_per_week` | 0.0160 | 0.0563 |
+| `diet_quality_score` | 0.0134 | 0.0296 |
+| `age_squared` | 0.0046 | 0.0426 |
+| `cholesterol_mg_dl` | — | 0.0119 |
+| `risk_factor_count` | — | 0.0203 |
+
+**This is not the EDA ordering, and the difference is collinearity, not disagreement.**
+Cholesterol has the second-strongest raw correlation (r ≈ 0.85) yet drops out of the
+regression top 12, because shuffling `cholesterol_mg_dl` leaves `cholesterol_squared`
+untouched to carry the same signal. Smoking rises to second for the opposite reason: it has no
+engineered twin, so the whole of its contribution is exposed when it is shuffled. Permutation
+importance answers *"what would this model lose without this column"*; the correlations answer
+*"how strong is this factor"*. Where the two do agree is the shape of the answer: blood
+pressure and age dominate — through their interaction term rather than separately — and
+activity and diet both register. Note also that permutation importance is unsigned, so it says
+which inputs matter but not in which direction; that is what the coefficients below add.
+
 ![Model coefficients](images/model_coefficients.png)
 
-The engineered interaction and nonlinear terms rank at the top of both models —
-`age_systolic_bp` (age × systolic BP) is the largest positive coefficient in the regression,
-followed by `family_history_heart_disease`, `age_bmi`, `bmi_squared` and
-`cholesterol_squared`. The models lean on these *combinations* more than on any single raw
-measurement, matching clinical intuition: risk compounds when age, pressure and body mass rise
-together rather than adding up independently.
+The coefficients tell the same story in signed form. The largest *magnitudes* in both models
+belong to the smoking dummies and `family_history_heart_disease` — one-hot shifts relative to
+their reference level, so they are not on the same scale as the standardized continuous
+features. Among the scaled terms, `age_systolic_bp` (age × systolic BP) is the largest
+positive coefficient in the regression, followed by `age_bmi`, `bmi_squared` and
+`cholesterol_squared`; each interaction outranks the raw measurements it is built from, which
+matches clinical intuition: risk compounds when age, pressure and body mass rise together
+rather than adding up independently.
 
 Elevated blood pressure, cholesterol, BMI and age push risk up; smoking and family history add
-substantially; physical activity and diet quality pull it down. The **wearable-device** signals
-are the strongest *modifiable* protective factors — physical activity carries the largest
-negative weight of any lifestyle variable in the classifier.
+substantially; physical activity and diet quality pull it down. Not smoking is the single
+largest protective weight in the classifier; among the continuous modifiable measures the
+**wearable-device** signals lead, with physical activity carrying the largest negative
+coefficient of that group (roughly four times diet quality's).
 
 > **Reading the coefficients honestly.** Continuous features are standardized inside the
 > pipeline, so their coefficients compare as "risk points per standard deviation"; the one-hot
@@ -227,8 +303,9 @@ negative weight of any lifestyle variable in the classifier.
 > engineered interaction and squared terms are also strongly collinear with the raw features
 > they are built from, so a single raw coefficient (`age`, `bmi`) can come out negative while
 > the feature's *total* effect is clearly positive. Coefficients describe the fitted surface,
-> not isolated causal effects — permutation importance is the safer read on which inputs
-> matter.
+> not isolated causal effects. Read them alongside the permutation table above rather than
+> instead of it: collinearity distorts the two in opposite directions, and the EDA
+> correlations are the cleanest read on how strong each raw factor is on its own.
 
 ---
 

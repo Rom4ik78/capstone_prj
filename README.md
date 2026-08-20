@@ -44,7 +44,7 @@ correctly identified.
 The analysis also found that **blood pressure** was by far the strongest predictor of risk,
 followed by cholesterol, BMI, and age. Among factors that patients can potentially modify,
 physical activity, daily step count, and diet quality showed the strongest protective
-associations.
+associations, with physical activity the one the models relied on most.
 
 However, these results **should not be interpreted as clinical validation**. The dataset
 contains a calculated cardiovascular risk score rather than observed outcomes such as heart
@@ -80,14 +80,16 @@ new patient.
 ### What we have — the inputs
 
 Each patient record contains **14 pieces of routinely collected information**, grouped into
-four categories:
+the three categories the project's question asks about:
 
-| Category | Examples |
+| Category | The 14 inputs |
 |---|---|
-| Clinical measurements | Systolic and diastolic blood pressure, cholesterol, BMI, resting heart rate |
-| Demographics & history | Age, family history of heart disease |
-| Lifestyle | Smoking status, alcohol consumption, diet quality, sleep hours, stress level |
-| Wearable / activity | Physical activity hours, daily step count |
+| Clinical & history | Systolic and diastolic blood pressure, cholesterol, BMI, age, family history of heart disease |
+| Lifestyle | Smoking status, alcohol consumption, diet quality, stress level |
+| Wearable / activity tracking | Resting heart rate, daily step count, physical activity hours, sleep hours |
+
+Resting heart rate and sleep are counted with the wearable measurements because that is how an
+activity tracker supplies them.
 
 These variables represent information that could plausibly be available from routine medical
 care, patient questionnaires, or wearable activity trackers. There were **5,500 records** in
@@ -108,6 +110,11 @@ useful in two different forms:
 |---|---|---|---|
 | **Risk score** | *How high is this patient's risk?* | A number from **0 to 100** | Regression |
 | **Risk group** | *Which band does this patient fall into?* | **Low**, **Medium**, or **High** | Classification |
+
+![Risk score distribution and patients per risk category](images/target_analysis.png)
+
+*Left: how the 0–100 risk scores are spread across the 5,500 patients. Right: how many
+patients fall into each of the three risk groups.*
 
 The score is the more precise answer and is useful for ranking patients against each other.
 The group is the more actionable answer, because a clinical workflow acts on categories —
@@ -147,6 +154,12 @@ most common category.
 
 Of 283 High-risk patients in the test data, **277 (≈98%)** were correctly identified.
 
+![Predicted risk group against actual risk group](images/tuned_confusion_matrix.png)
+
+*Each row is a patient's actual risk group and each column the group the model predicted, so
+the diagonal counts the patients placed correctly. The two corner cells — Low predicted as
+High, or High predicted as Low — are both zero.*
+
 The six High-risk patients who were missed were classified as **Medium** risk, not Low risk.
 In addition, **no patient was incorrectly moved by more than one risk category**.
 
@@ -164,6 +177,11 @@ with cardiovascular risk. The approximate ranking was:
 > blood pressure ≫ cholesterol > BMI ≈ age > diet quality ≈ physical activity > smoking >
 > family history
 
+![Risk score against the four strongest measurements](images/drivers_vs_risk_score.png)
+
+*Each dot is one patient. The upward trend against blood pressure is the steepest and
+tightest of the four, which is what "strongest predictor" means here.*
+
 This result is reassuring, because the strongest signals broadly agree with established
 cardiovascular knowledge rather than depending on unexpected patterns in the data.
 
@@ -173,8 +191,11 @@ Some cardiovascular risk factors cannot be changed — for example **age** and *
 history**. Others are potentially modifiable.
 
 The analysis found that greater **physical activity**, higher **daily step counts**, and
-better **diet quality** were associated with lower calculated cardiovascular risk. Physical
-activity was the strongest modifiable lifestyle factor identified.
+better **diet quality** were associated with lower calculated cardiovascular risk. Diet
+quality and physical activity are almost tied when each is measured on its own — which is why
+they appear together in the ranking above — but when the models are asked which information
+they actually depend on, physical activity comes out ahead, and it carries the largest
+protective weight of any lifestyle measurement in the risk-group model.
 
 This is important from a patient-care perspective, because these factors may provide useful
 targets for lifestyle counselling. However, the current analysis demonstrates **association,
