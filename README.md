@@ -1,369 +1,384 @@
-# 🫀 Predicting Cardiovascular Risk from Patient Health Indicators
+# 🫀 Cardiovascular Risk Prediction
 
-Capstone project for the Berkeley Professional Certificate in Machine Learning and
+**A report for a non-technical audience**
+
+Capstone project for the UC Berkeley Professional Certificate in Machine Learning and
 Artificial Intelligence.
 
-📓 **Full technical analysis: [`capstone.ipynb`](capstone.ipynb)** — data audit → cleaning →
-exploratory analysis → feature engineering → baseline models → model tuning → model
-selection.
+> 📎 Technical details — data preparation, models, metrics and results tables — are in the
+> [Technical Appendix](APPENDIX.md). The full analysis is in [`capstone.ipynb`](capstone.ipynb).
 
 ---
 
-## ❓ The Problem
+## Executive Summary
+
+Cardiovascular disease is often preventable when risk is identified early. However,
+healthcare teams have limited time and cannot investigate every patient in depth. This
+project explored whether routinely collected health measurements, lifestyle information, and
+wearable-device data could help identify patients who may benefit from earlier clinical
+follow-up.
+
+The analysis used **5,500 patient records** and examined two related tasks:
+
+1. Predicting a cardiovascular risk score from **0 to 100**.
+2. Assigning patients to **Low, Medium, or High** risk groups.
+
+The models reproduced the calculated risk score with high accuracy and correctly classified
+most patients into the appropriate risk group. In particular, the classification model
+identified **98% of High-risk patients** in the test data.
+
+The analysis also found that **blood pressure** was by far the strongest predictor of risk,
+followed by cholesterol, BMI, and age. Among factors that patients can potentially modify,
+physical activity, daily step count, and diet quality showed the strongest protective
+associations.
+
+However, these results **should not be interpreted as clinical validation**. The dataset
+contains a calculated cardiovascular risk score rather than observed outcomes such as heart
+attacks or strokes. The essential next step is therefore validation using datasets with real
+cardiovascular outcomes.
+
+---
+
+## 1. The Problem
+
+The central question of this project was:
 
 > **Can we predict a patient's cardiovascular risk from routine health measurements, and
 > identify which clinical, lifestyle, and wearable-device factors drive that risk?**
 
-Cardiovascular disease is largely preventable when it is caught early, but clinicians see
-far more patients than they can investigate in depth. The practical question is one of
-**triage**: given the measurements already collected at a normal check-up — blood pressure,
-cholesterol, BMI, plus lifestyle and activity-tracker data — which patients should be pulled
-forward for early intervention and lifestyle counselling, before an adverse cardiac event?
+Clinicians often see more patients than they can investigate in depth. This creates a
+practical triage problem: using information already collected during a routine check-up, can
+we identify which patients may deserve earlier attention?
 
-**Who would use this:** a primary-care team or population-health group deciding where to
-spend limited follow-up capacity.
-
-**What decision it changes:** which patients get a call back this month rather than at their
-next annual visit.
-
-The analysis answers this two ways: predicting a patient's **risk score** (a 0–100 number)
-and sorting patients into **Low / Medium / High** risk bands.
+The intended use is **not automated diagnosis**. Instead, a future validated model could
+support a primary-care or population-health team in deciding which patients should be reviewed
+sooner rather than waiting until their next routine visit.
 
 ---
 
-## 🔑 What We Found
+## 2. Data Used
 
-**1. Routine measurements predict risk very accurately.**
-The risk-score model's predictions land within **±3.3 points** of the true score on a 0–100
-scale, and **88% of patients** are predicted within 5 points. The Low/Medium/High model puts
-**95% of patients in the correct band** — and it is equally reliable across all three bands,
-not just the common ones.
+The dataset contains **5,500 patient records** and includes a combination of clinical,
+demographic, lifestyle, and activity-related information.
 
-**2. The model catches the patients who matter most.**
-It correctly flags **98% of genuinely high-risk patients** (277 of 283). This is the number
-that counts for a triage tool: missing a high-risk patient is far more costly than
-double-checking a healthy one.
-
-**3. When it is wrong, it is wrong safely.**
-**No patient is ever misplaced by more than one risk band.** Every one of the 50 errors (out
-of 1,100 patients tested) is between neighbouring bands — not one high-risk patient was ever
-labelled low-risk. The six high-risk patients the model did miss were all labelled *Medium*,
-so they still reach follow-up rather than being cleared.
-
-**4. Blood pressure is the single strongest signal — by a wide margin.**
-Blood pressure alone accounts for roughly **two-thirds of the difference** between the risk
-bands. Cholesterol, body-mass index, and age follow. This is reassuring rather than
-surprising: it means the model has learned established cardiology, not a statistical quirk.
-
-**5. The factors patients can actually change are the strongest protective ones.**
-Physical activity, daily step count, and diet quality all pull risk **down**, and physical
-activity is the most influential lifestyle factor in the model. Unlike age or family history,
-these are levers a patient can pull — which is where counselling effort pays off.
-
-**6. A simple model beat every complicated one.**
-Twelve models were tested, including several sophisticated ones. None of them beat
-straightforward, classical statistical methods. That is good news for deployment: the winning
-model is one a clinician can read and audit — it shows exactly how much each factor
-contributed to a patient's score — and it retrains in under a second.
-
-**7. Careful inspection beat sophisticated tuning.**
-The largest single improvement came not from advanced modelling but from noticing that the
-model was assigning *impossible negative risk scores* to the healthiest patients. Constraining
-predictions to the valid 0–100 range improved accuracy more than the entire automated search
-over model settings did.
-
----
-
-## ✅ Recommended Actions
-
-1. **Use this as a triage aid, not a diagnosis.** Let it rank patients for clinician review;
-   never let it clear a patient on its own. Every prediction should reach a clinician with its
-   ±5-point uncertainty and the factors that drove it.
-2. **Treat the Medium band as the review queue.** Errors concentrate almost entirely at the
-   Low/Medium and Medium/High boundaries. Patients near a threshold deserve a human look;
-   patients deep in the Low band rarely need one.
-3. **Prioritise blood-pressure management in follow-up.** It is the dominant driver in the
-   data by a wide margin, so it is where intervention has the most leverage per patient.
-4. **Point lifestyle counselling at activity and diet.** These are the strongest *modifiable*
-   protective factors the analysis identified. Step counts from wearables are useful here —
-   they carry real predictive signal, not just engagement value.
-5. **Do not deploy clinically on the strength of these numbers alone.** See the caveat below —
-   validation on real cardiac outcomes must come first.
-
----
-
-## ⚠️ Important Caveat
-
-**These accuracy figures should not be read as clinical validation.** The risk score in this
-dataset is a *calculated* score, not an observed cardiac outcome — no patient in it was
-actually followed to see whether they had a heart attack. The models are therefore very good
-at reproducing the formula behind that score, which is an easier task than predicting real
-disease.
-
-What remains trustworthy is the **relative** picture: which factors matter most, how they rank
-against each other, and which modelling approaches work best. What should *not* be quoted is
-the absolute accuracy as evidence of real-world clinical performance.
-
----
-
-## 🚀 Next Steps
-
-1. **Validate on real outcomes — the essential next step.** Refit the analysis on a cohort
-   with observed cardiac events (e.g. the Framingham or MIMIC datasets) to establish honest,
-   deployable performance. Everything else is secondary to this.
-2. **Tune the sensitivity dial to match follow-up capacity.** The model can be made more or
-   less cautious about flagging High risk. That trade-off — catching more high-risk patients
-   versus generating more follow-ups than the clinic can handle — is an operational decision
-   the team should set deliberately.
-3. **Test the modifiable factors prospectively.** Activity, steps, and sleep are what patients
-   control. A study measuring whether risk scores actually fall after a lifestyle intervention
-   would turn a correlation into a care recommendation.
-4. **Build the clinician-facing view.** Show the predicted score, its error band, and the top
-   contributing factors together — a bare number invites either over-trust or dismissal.
-
----
----
-
-# 📎 Technical Appendix
-
-Everything below documents the analysis in full. The complete work is in
-[`capstone.ipynb`](capstone.ipynb).
-
-## 📂 Dataset
-
-**Source:** [Heart Risk Progression Dataset](https://www.kaggle.com/datasets/vishardmehta/heart-risk-progression-dataset/data)
-by *vishardmehta* on Kaggle.
-
-- 5,500 patient records · 14 input features · no missing values
-- Two targets: continuous `heart_disease_risk_score` (0–100) and its `risk_category` binning
-
-Features span **demographics & body** (age, BMI), **cardiovascular measurements** (systolic
-and diastolic blood pressure, cholesterol, resting heart rate), **lifestyle** (smoking status,
-daily steps, physical activity, sleep, alcohol, diet quality, stress level), and **history**
-(family history of heart disease).
-
-> **Provenance.** This is a modelled/synthetic dataset: `heart_disease_risk_score` is a
-> derived score rather than an observed clinical outcome, and `risk_category` bins it
-> deterministically (Low < 25 ≤ Medium < 55 ≤ High). Because the target is generated from the
-> features, models score very high (R² ≈ 0.98) — this reflects recovery of the underlying
-> scoring pattern, not real-world predictive difficulty.
-
-⚠️ **Leakage control.** The two targets are the same quantity, so both targets *and*
-`Patient_ID` are dropped from the feature matrix.
-
----
-
-## 📊 Exploratory Data Analysis
-
-- Blood pressure is the strongest signal: systolic (r ≈ 0.90) and diastolic (r ≈ 0.81).
-- Cholesterol (r ≈ 0.85), BMI (r ≈ 0.71), and age (r ≈ 0.69) follow.
-- Protective factors correlate negatively: diet quality (r ≈ −0.53), physical activity
-  (r ≈ −0.52), daily steps (r ≈ −0.48).
-- `risk_category` is moderately imbalanced (Medium 2,244 · Low 1,838 · High 1,418), which
-  drives the choice of evaluation metric below.
-
-### Statistical testing
-
-With n = 5,500, essentially every association clears p < 0.05, so the notebook reports
-**effect sizes** alongside the tests — that is the number that says whether a factor matters:
-
-| Test | Comparison | Effect size | Reading |
-|---|---|---|---|
-| Pearson *r* + 95% CI | Systolic BP vs risk score | r = 0.901, CI [0.896, 0.906] | Tightly pinned down — not sampling noise |
-| One-way ANOVA | Systolic BP across Low/Med/High | η² = 0.68 | BP alone explains 68% of category variance |
-| Chi-square | Smoking status vs risk category | Cramér's V = 0.28 | Genuine but moderate association |
-| Welch t-test | Family history vs none | Cohen's d = 0.38 | p ≈ 10⁻³¹ yet only a small-to-moderate shift |
-
-Family history is the cautionary case: an overwhelming p-value that reflects sample size, not
-clinical importance. The ranking by effect size — blood pressure ≫ cholesterol > BMI ≈ age >
-diet quality ≈ physical activity > smoking > family history — is the same ordering the fitted
-models recover independently, which cross-checks both.
-
----
-
-## 🛠️ Data Preparation
-
-### Data cleaning
-
-- Verified no missing values and no duplicate patients; all values clinically plausible.
-- Encoded `risk_category` into ordered labels (Low → 0, Medium → 1, High → 2).
-- Train/test split performed before evaluation (stratified for classification).
-
-### Feature engineering
-
-24 clinically-motivated features derived from the raw measurements. Every one is a **pure
-function of the input columns (never the target)**, so it is leakage-safe and computed
-identically at train and inference time via `engineer_features`.
-
-- **Blood pressure** — `pulse_pressure`, `mean_arterial_pressure`, AHA-based `bp_category`.
-- **Clinical bins** — `bmi_category` (WHO), `cholesterol_category`, `age_group`,
-  `activity_level`, `alcohol_category`, capturing thresholds that raw values miss.
-- **Lifestyle indicators** — `sleep_deficit`, `sedentary`, `healthy_lifestyle_score`,
-  `risk_factor_count`, `lifestyle_index`.
-- **Ratios & interactions** — `stress_sleep_ratio`, `stress_activity_ratio` (divide-by-zero
-  guarded to NaN for the imputer — 417 patients report 0 activity hours), plus `age_bmi`,
-  `age_systolic_bp`, `stress_sleep`, `stress_activity`.
-- **Nonlinear / log transforms** — `age_squared`, `bmi_squared`, `cholesterol_squared`,
-  `log_alcohol`, `log_daily_steps`.
-
-### Preprocessing
-
-`StandardScaler` for continuous features · `OneHotEncoder` for categoricals · median
-imputation for the guarded ratios — all inside a scikit-learn `Pipeline` + `ColumnTransformer`
-so every transformer fits on training data only.
-
----
-
-## 🤖 Models Evaluated
-
-Untuned `LinearRegression` and balanced `LogisticRegression` set the baseline for each track.
-Twelve candidates were then grid-searched, deliberately spanning model families rather than
-tuning one family harder:
-
-| Track | Candidates |
+| Category | Examples |
 |---|---|
-| **Regression** (`heart_disease_risk_score`) | Linear Regression · Ridge · Lasso · ElasticNet · KNN · Decision Tree · Random Forest |
-| **Classification** (`risk_category`) | Logistic Regression · KNN · Decision Tree · SVM · Random Forest |
+| Clinical measurements | Blood pressure, cholesterol, BMI, resting heart rate |
+| Demographics & history | Age, family history of heart disease |
+| Lifestyle | Smoking status, alcohol consumption, diet quality, sleep, stress |
+| Wearable / activity | Physical activity hours, daily step count |
 
-### Hyperparameter tuning
-
-- Every candidate is the same `Pipeline(preprocessor → estimator)`, so imputation, scaling and
-  encoding are re-fit **inside each CV fold** — the validation fold never informs the
-  transformer.
-- `GridSearchCV` with **5-fold cross-validation**: shuffled `KFold` for regression,
-  `StratifiedKFold` for classification so every fold keeps the Low/Medium/High mix.
-- Hyperparameters chosen on the **cross-validated training score only**; the 20% test split is
-  untouched until the final comparison.
-- **1,095 model fits across 12 candidates**, ~41 s total.
-
-Searched grids: `alpha` / `l1_ratio` (Ridge, Lasso, ElasticNet) · `C`, `penalty`, `solver`
-(Logistic Regression) · `n_neighbors`, `weights`, `p` (KNN) · `max_depth`, `min_samples_leaf`,
-`criterion`, `ccp_alpha` (Decision Tree) · `kernel`, `C`, `gamma` (SVM) · `n_estimators`,
-`max_depth`, `min_samples_leaf` (Random Forest).
+These variables represent information that could potentially be available from routine
+medical care, patient questionnaires, or wearable activity trackers.
 
 ---
 
-## 📈 Evaluation Metrics
+## 3. What the Models Were Asked to Predict
 
-**Regression → R² for model selection.** Scale-free, so it is directly comparable across every
-candidate. **RMSE** and **MAE** are reported beside it because they are what a clinician
-actually reads: a typical error of ±N points on the 0–100 risk scale.
+Two complementary approaches were evaluated.
 
-**Classification → macro F1 for model selection.** Accuracy is the wrong selection metric
-here: the classes are imbalanced (Medium 2,244 · Low 1,838 · High 1,418), so accuracy rewards
-a model that leans on the majority class. Macro F1 averages F1 over the three classes with
-equal weight, so the clinically critical **High**-risk class counts as much as Medium.
-**Balanced accuracy** (mean per-class recall) is reported alongside as a recall-focused
-cross-check, since a missed High-risk patient is the expensive error.
+**3.1 Risk-score prediction.** The first task was to predict a patient's cardiovascular risk
+as a numerical score on a 0–100 scale. This provides a more detailed estimate of where a
+patient lies on the risk spectrum.
 
----
-
-## 📊 Results
-
-### Regression — `heart_disease_risk_score`
-
-| Model | CV R² | Test R² | RMSE | MAE | Best params |
-|---|---:|---:|---:|---:|---|
-| **Linear Regression** ✅ | 0.9789 | 0.9786 | 3.537 | 2.809 | — |
-| Ridge | 0.9789 | 0.9786 | 3.537 | 2.805 | `alpha=1` |
-| Lasso | 0.9789 | 0.9786 | 3.534 | 2.804 | `alpha=0.001` |
-| ElasticNet | 0.9789 | 0.9786 | 3.534 | 2.803 | `alpha=0.001, l1_ratio=0.9` |
-| Random Forest | 0.9605 | 0.9664 | 4.434 | 3.436 | `max_depth=None, min_samples_leaf=1, n_estimators=200` |
-| KNN | 0.9385 | 0.9429 | 5.779 | 4.465 | `n_neighbors=11, p=1, weights=distance` |
-| Decision Tree | 0.9263 | 0.9410 | 5.875 | 4.491 | `max_depth=12, min_samples_leaf=10` |
-
-**With the 0–100 clipping applied → R² 0.9815, RMSE 3.285, MAE 2.571.**
-
-### Classification — `risk_category`
-
-| Model | CV macro F1 | Accuracy | Balanced Acc | Macro F1 | Best params |
-|---|---:|---:|---:|---:|---|
-| **Logistic Regression** ✅ | 0.9349 | 0.9545 | 0.9581 | 0.9557 | `C=1, penalty=l1, solver=saga` |
-| SVM | 0.9334 | 0.9527 | 0.9552 | 0.9537 | `C=10, gamma=scale, kernel=linear` |
-| Random Forest | 0.8891 | 0.8973 | 0.8997 | 0.8995 | `max_depth=16, min_samples_leaf=1, n_estimators=400` |
-| KNN | 0.8689 | 0.8773 | 0.8757 | 0.8795 | `n_neighbors=35, p=1, weights=distance` |
-| Decision Tree | 0.8625 | 0.8582 | 0.8661 | 0.8594 | `criterion=entropy, max_depth=12, min_samples_leaf=20` |
-
-![Model comparison](images/model_comparison.png)
+**3.2 Risk-category prediction.** The second task was to classify patients into three groups —
+**Low**, **Medium**, or **High** risk. This format is easier to use for triage because it
+directly supports prioritization of patients for clinical review.
 
 ---
 
-## 🔍 Detailed Findings
+## 4. Main Findings
 
-### 1. Tuning changed almost nothing on the regression track — and that is the result
+### 4.1 Risk scores were predicted accurately
 
-All four linear variants land on CV R² 0.9789, differing only in the fifth decimal. Ridge
-picked `alpha=1` and Lasso `alpha=0.001` — the weakest penalties on offer — so
-cross-validation effectively asked for *no* regularization. With 4,400 training rows against
-~50 encoded columns there is little to over-fit, and the tie resolves to the simplest
-candidate.
+The risk-score model achieved a typical prediction error of approximately **±3.3 points** on
+the 0–100 scale. Approximately **88% of patients** were predicted within 5 points of their
+calculated risk score.
 
-The flexible models are strictly *worse*: Random Forest (R² 0.966), KNN (0.943) and a pruned
-Decision Tree (0.941) all lose, and the forest costs ~21 s of search against 0.7 s. Trees
-predict piecewise-constant values and cannot extrapolate a smooth continuous score, so the
-ceiling is not the algorithm — the target genuinely is close to linear in the engineered
-feature space.
+These results indicate that the model was able to reproduce the risk-score structure in the
+dataset very closely.
 
-### 2. The residual plot found what the grid search could not
+### 4.2 Most patients were assigned to the correct risk group
 
-![Regression diagnostics](images/regression_diagnostics.png)
+The classification model placed approximately **95% of patients** into the correct Low,
+Medium, or High risk category. Importantly, performance was strong across all three groups
+rather than being driven only by the most common category.
 
-The risk score is **censored**: it lives on 0–100 and 8.8% of patients sit exactly at the 0
-floor. The unconstrained linear model extrapolates straight through it, handing 51 test
-patients an impossible score (46 below 0, 5 above 100) — the diagonal streak in the middle
-panel. Clipping predictions back to 0–100 is a domain constraint rather than a fitted
-parameter, so it needs no cross-validation, and it improves test R² **0.9786 → 0.9815** and
-RMSE **3.54 → 3.29 (−7%)** while removing a nonsensical output. After the correction, 88% of
-patients are predicted within ±5 risk points with no fan or curvature in the residuals.
+### 4.3 High-risk patients were rarely missed
 
-### 3. Classification tuning gave a real, if modest, gain — and a simpler model
+Of 283 High-risk patients in the test data, the model correctly identified **277 (≈98%)**.
 
-L1-penalised Logistic Regression lifts macro F1 from the baseline **0.949 → 0.956** and
-balanced accuracy from **0.951 → 0.958**. The L1 penalty also zeroes **55%** of the encoded
-coefficients, so the tuned model is *simpler* than the untuned baseline as well as better. A
-linear-kernel SVM is a statistical tie at 0.954 — and the fact that the SVM grid chose
-`kernel="linear"` over RBF independently confirms the regression track's verdict that the
-structure here is linear.
+The six High-risk patients who were missed were classified as **Medium** risk, not Low risk.
+In addition, **no patient was incorrectly moved by more than one risk category**.
 
-### 4. No patient is ever misdiagnosed by more than one band
+This is particularly relevant for a triage application, because missing a genuinely High-risk
+patient is potentially more consequential than requesting an additional review for someone
+whose true risk is lower.
 
-| | pred Low | pred Medium | pred High |
-|---|---:|---:|---:|
-| **true Low** | 355 | 13 | 0 |
-| **true Medium** | 14 | 418 | 17 |
-| **true High** | 0 | 6 | 277 |
+---
 
-Every one of the 50 test errors (4.5% of 1,100 patients) is between *adjacent* categories —
-the Low↔High cells are exactly zero. High-risk recall is **0.979**, and the six high-risk
-patients the model misses are all placed in Medium, which still routes them to follow-up
-rather than clearing them. Medium is the hardest class (recall 0.931), as expected: it is the
-middle bin walled in by cut-points at 25 and 55, so its errors are borderline patients whose
-true score sits a point or two either side of a threshold.
+## 5. Which Factors Matter Most?
 
-### 5. What drives the predictions
+The analysis consistently identified **blood pressure** as the strongest signal associated
+with cardiovascular risk. The approximate ranking was:
 
-![Model coefficients](images/model_coefficients.png)
+> blood pressure ≫ cholesterol > BMI ≈ age > diet quality ≈ physical activity > smoking >
+> family history
 
-The engineered interaction and nonlinear terms rank at the top of both models —
-`age_systolic_bp` (age × systolic BP) is the largest positive coefficient in the regression,
-followed by `family_history_heart_disease`, `age_bmi`, `bmi_squared` and
-`cholesterol_squared`. The models lean on these *combinations* more than on any single raw
-measurement, matching clinical intuition: risk compounds when age, pressure and body mass rise
-together rather than adding up independently.
+This result is reassuring, because the model's strongest signals broadly agree with
+established cardiovascular knowledge rather than depending on unexpected patterns in the data.
 
-Elevated blood pressure, cholesterol, BMI and age push risk up; smoking and family history add
-substantially; physical activity and diet quality pull it down. The **wearable-device** signals
-are the strongest *modifiable* protective factors — physical activity carries the largest
-negative weight of any lifestyle variable in the classifier.
+---
 
-> **Reading the coefficients honestly.** Continuous features are standardized inside the
-> pipeline, so their coefficients compare as "risk points per standard deviation"; the one-hot
-> columns are 0/1 dummies and read as "shift relative to the omitted reference level". The
-> engineered interaction and squared terms are also strongly collinear with the raw features
-> they are built from, so a single raw coefficient (`age`, `bmi`) can come out negative while
-> the feature's *total* effect is clearly positive. Coefficients describe the fitted surface,
-> not isolated causal effects — permutation importance is the safer read on which inputs
-> matter.
+## 6. Modifiable Risk Factors
+
+Some cardiovascular risk factors cannot be changed — for example **age** and **family
+history**. Others are potentially modifiable.
+
+The analysis found that greater **physical activity**, higher **daily step counts**, and
+better **diet quality** were associated with lower calculated cardiovascular risk. Physical
+activity was the strongest modifiable lifestyle factor identified.
+
+This is important from a patient-care perspective, because these factors may provide useful
+targets for lifestyle counselling. However, the current analysis demonstrates **association,
+not causation**. It does not prove that increasing activity or improving diet will directly
+cause the calculated risk score or real cardiovascular risk to fall.
+
+---
+
+## 7. Simple Models Performed Best
+
+A total of **12 models** were evaluated, including more sophisticated machine-learning
+approaches. More complicated models did not outperform the simpler classical methods.
+
+This is potentially advantageous for future healthcare use, because a simpler model is:
+
+- Easier to understand and explain to clinicians
+- Easier to audit
+- Faster to retrain
+- More transparent about how individual factors contribute to a prediction
+
+In a clinical decision-support setting, interpretability can be particularly valuable.
+
+---
+
+## 8. An Important Modelling Lesson
+
+One of the largest improvements in model performance did not come from sophisticated algorithm
+tuning. Instead, careful inspection revealed that the model could generate **impossible
+negative risk scores** for some of the healthiest patients.
+
+Constraining predictions to the valid 0–100 range improved performance more than the entire
+automated search over model settings did.
+
+This illustrates a practical lesson: understanding the meaning and constraints of the data can
+sometimes be more valuable than increasing model complexity.
+
+---
+
+## 9. Important Limitation
+
+**These results are not clinical validation.**
+
+The target risk score in this dataset is a *calculated* score, not an observed cardiovascular
+outcome. The dataset does not establish whether individual patients later experienced a heart
+attack, a stroke, or another cardiovascular event.
+
+The models are therefore primarily demonstrating that they can reproduce the relationships
+behind the calculated risk score — an easier problem than predicting real cardiovascular
+disease. Consequently, figures such as *95% correct risk classification* or *98% High-risk
+detection* should **not** be presented as evidence that the model would achieve the same
+performance in a real clinical environment.
+
+What remains useful is the **relative picture**: which factors appear most important, how
+their importance compares, and which modelling approaches perform best on this dataset.
+
+---
+
+## 10. Potential Clinical Use
+
+If validated on real patient outcomes, this type of model could eventually serve as a
+decision-support and triage tool. A clinician-facing system could display:
+
+- Predicted risk score
+- Risk category
+- Prediction uncertainty
+- Main factors contributing to the patient's risk
+
+A High-risk result could then prompt earlier clinician review. The system should **not**
+independently diagnose cardiovascular disease or clear a patient without clinical review.
+Final decisions should remain with qualified healthcare professionals.
+
+---
+
+## 11. Recommended Actions
+
+**11.1 Use the model as a triage concept, not a diagnostic system.** It should be viewed as a
+way to prioritize patients for review rather than to make autonomous clinical decisions.
+
+**11.2 Pay particular attention to the Medium-risk group.** Most classification errors occur
+near the boundaries between Low/Medium and Medium/High risk, so patients close to these
+thresholds may benefit most from human review.
+
+**11.3 Prioritize blood-pressure management.** Blood pressure was the dominant risk signal in
+the dataset and should therefore receive particular attention in follow-up.
+
+**11.4 Focus lifestyle counselling on actionable factors.** Physical activity, daily steps, and
+diet quality were among the strongest modifiable factors identified. Wearable-device
+information such as daily step counts may provide useful additional signal.
+
+---
+
+## 12. Stakeholders and Potential Value
+
+The potential value of this work is not simply producing another cardiovascular risk score.
+Its broader value is helping healthcare teams decide which patients may need attention first,
+why they may be at higher risk, and which potentially modifiable factors could be discussed
+during follow-up.
+
+Because the model has not yet been validated against observed cardiovascular events, the
+benefits described below should be considered **potential** benefits rather than demonstrated
+clinical or financial outcomes.
+
+### 12.1 Primary-care teams and clinicians
+
+Primary-care teams are the most direct potential users of this approach. Clinicians often
+manage large patient populations with limited time for additional follow-up. A validated
+risk-stratification model could help organize patients according to predicted need:
+
+- **High risk** — prioritize for earlier clinician review
+- **Medium risk** — consider for additional review, particularly near decision thresholds
+- **Low risk** — generally remain in routine follow-up, subject to clinical judgment
+
+The model could also provide more than a risk category: a clinician-facing system could show
+the predicted score together with the main contributing factors, such as blood pressure,
+cholesterol, BMI, or physical activity. The potential benefit is better prioritization and more
+interpretable decision support — not automated diagnosis.
+
+### 12.2 Population-health teams and healthcare organizations
+
+Instead of reviewing thousands of patients individually, a population-health team could
+potentially use a validated model to identify groups with higher predicted risk, prioritize
+limited follow-up capacity, target preventive programs more efficiently, examine which risk
+factors are most common in a high-risk population, and track changes in risk patterns over
+time.
+
+The central organizational value is more targeted allocation of preventive-care resources.
+This does not yet demonstrate that the model reduces healthcare costs or cardiovascular
+events; those outcomes would require prospective clinical evaluation.
+
+### 12.3 Patients
+
+For patients, the potential benefit is not simply being told that their risk is Low, Medium,
+or High. A more useful system could explain which factors contributed most strongly to the
+result, and distinguish between factors that cannot be changed and those that may be
+modifiable:
+
+- **Non-modifiable** — age, family history
+- **Potentially modifiable** — physical activity, daily step count, diet quality,
+  blood-pressure management, smoking status
+
+This could support a more focused conversation between the patient and clinician about
+prevention and lifestyle. However, the current study identifies associations, not causal
+effects.
+
+### 12.4 Digital-health and wearable-technology organizations
+
+The inclusion of daily step counts and physical-activity information creates a potential use
+case for digital-health research. A relevant future question is:
+
+> Does wearable-device data improve cardiovascular risk prediction beyond standard clinical
+> variables such as blood pressure, cholesterol, BMI, and age?
+
+The current project shows that activity and step-count variables carry predictive information
+within this dataset, but it does not yet establish their incremental clinical value.
+
+### 12.5 Researchers
+
+Researchers may use this work as a foundation for several follow-up questions:
+
+- Does the modelling approach generalize to cohorts with observed cardiovascular events?
+- Do wearable and lifestyle variables improve prediction beyond established clinical factors?
+- Do changes in modifiable factors correspond to changes in future cardiovascular outcomes?
+- How stable is performance across age, sex, demographic, and clinical subgroups?
+- What decision threshold best balances High-risk detection against available follow-up
+  capacity?
+
+The most important research priority remains **external validation using real cardiovascular
+outcomes**.
+
+### 12.6 Potential operational and economic value
+
+A validated model could potentially improve resource allocation by directing limited follow-up
+capacity toward patients with greater predicted risk. The proposed pathway is:
+
+> risk stratification → more targeted follow-up → earlier preventive attention → potentially
+> better outcomes and more efficient use of clinical resources
+
+The final steps in this pathway have not been demonstrated by the current study. It would
+therefore be inappropriate to claim at this stage that the model reduces costs, prevents
+cardiovascular events, or improves patient outcomes.
+
+### 12.7 Overall stakeholder value
+
+| Stakeholder | Potential value |
+|---|---|
+| Clinicians | Better patient prioritization and interpretable risk information |
+| Primary-care teams | More efficient use of limited follow-up capacity |
+| Population-health teams | Risk stratification across large patient populations |
+| Healthcare organizations | More targeted preventive-care resources |
+| Patients | Clearer discussion of risk and potentially modifiable factors |
+| Digital-health / wearable organizations | Evaluation of activity data as an additional predictive signal |
+
+The strongest near-term use case is therefore a **clinician-support triage system** that helps
+a primary-care or population-health team identify which patients may need earlier attention,
+while leaving diagnosis and treatment decisions with healthcare professionals.
+
+---
+
+## 13. Next Steps
+
+**13.1 Validate on real cardiovascular outcomes.** This is the most important next step. The
+analysis should be repeated using a cohort containing observed cardiac events (for example,
+appropriate Framingham or MIMIC data). Only then can real-world predictive performance be
+assessed.
+
+**13.2 Adjust sensitivity to clinical capacity.** A future model can be configured to identify
+more High-risk patients, but greater sensitivity also generates more patients requiring
+follow-up. The appropriate balance should reflect the clinic's available resources and the
+clinical cost of missed High-risk cases.
+
+**13.3 Prospectively investigate modifiable factors.** Future research should examine whether
+interventions involving activity, daily steps, sleep, or diet actually lead to meaningful
+reductions in cardiovascular risk — moving from identifying correlations toward evidence that
+can support care recommendations.
+
+**13.4 Develop a clinician-facing interface.** A useful interface should not present a single
+unexplained number. It should show the predicted score, its uncertainty, the risk category, and
+the major contributing factors together, so clinicians can understand and critically evaluate
+the output.
+
+---
+
+## 14. Conclusion
+
+This project demonstrates that routine clinical measurements, lifestyle information, and
+wearable-device data contain a strong signal related to the calculated cardiovascular risk
+score. The analysis found that:
+
+- Risk scores could be reproduced with relatively small error (±3.3 points on a 0–100 scale).
+- Approximately **95%** of patients were assigned to the correct risk category.
+- Approximately **98%** of High-risk patients were identified.
+- **Blood pressure** was by far the strongest factor.
+- Physical activity, daily steps, and diet quality were the most important modifiable factors.
+- Simple, interpretable models performed as well as or better than more complex alternatives.
+
+The most important conclusion, however, is not that the model is ready for clinical use. It
+should be considered a **promising triage concept that now requires validation against real
+cardiovascular outcomes**.
+
+The long-term goal is not to replace clinical judgment, but to help healthcare professionals
+identify which patients may need their attention first.
 
 ---
 
