@@ -41,10 +41,12 @@ Risk scores were reproduced with high accuracy, and most patients were placed in
 appropriate risk group. In particular, **98% of High-risk patients** in the test data were
 correctly identified.
 
-The analysis also found that **blood pressure** was by far the strongest predictor of risk,
-followed by cholesterol, BMI, and age. Among factors that patients can potentially modify,
-physical activity, daily step count, and diet quality showed the strongest protective
-associations, with physical activity the one the models relied on most.
+The analysis also found that **blood pressure** was by far the strongest of the measured
+values, followed by cholesterol, BMI, and age, while **smoking** was the strongest of the
+yes/no factors: current smokers averaged about 58 risk points against 31 for never-smokers.
+Among factors that patients can potentially modify, not smoking carried the most weight,
+followed by physical activity, daily step count, and diet quality — and of those three,
+physical activity was the one the models relied on most.
 
 However, these results **should not be interpreted as clinical validation**. The dataset
 contains a calculated cardiovascular risk score rather than observed outcomes such as heart
@@ -95,11 +97,11 @@ These variables represent information that could plausibly be available from rou
 care, patient questionnaires, or wearable activity trackers. There were **5,500 records** in
 total, with no missing values.
 
-Before modelling, these 14 raw measurements were expanded into a richer set of roughly 38
-descriptive quantities — for example, clinically meaningful blood-pressure and BMI bands, and
+Before modeling, these 14 raw measurements were expanded into a richer set of 38 descriptive
+quantities — for example, clinically meaningful blood-pressure and BMI bands, and
 combinations such as age together with blood pressure. This step encodes medical knowledge
 that a raw number alone does not carry: a blood pressure of 145 is not simply "a bit more than
-135", it crosses a recognised clinical threshold.
+135", it crosses a recognized clinical threshold.
 
 ### What we want — the outputs
 
@@ -171,16 +173,24 @@ whose true risk is lower.
 
 ## Which Factors Matter Most
 
-The analysis consistently identified **blood pressure** as the strongest signal associated
-with cardiovascular risk. The approximate ranking was:
+The analysis consistently identified **blood pressure** as the strongest of the measured
+values associated with cardiovascular risk, and **smoking** as the strongest of the yes/no
+factors. Because those two kinds of information are not measured on the same scale, they rank
+separately:
 
-> blood pressure ≫ cholesterol > BMI ≈ age > diet quality ≈ physical activity > smoking >
-> family history
+> **Measured on a scale:** blood pressure ≫ cholesterol > BMI ≈ age > diet quality ≈ physical
+> activity > daily steps > resting heart rate
+>
+> **Yes or no:** smoking — the largest single gap in the whole dataset, about 58 risk points
+> on average for current smokers against 31 for never-smokers — then family history, worth
+> roughly 9 points
 
-![Risk score against the four strongest measurements](images/drivers_vs_risk_score.png)
+![Risk score against four of the strongest measurements](images/drivers_vs_risk_score.png)
 
 *Each dot is one patient. The upward trend against blood pressure is the steepest and
-tightest of the four, which is what "strongest predictor" means here.*
+tightest of the four, which is what "strongest predictor" means here. Diastolic blood
+pressure ranks among the strongest too, but is left out of the picture because it moves almost
+in lockstep with the systolic reading shown here.*
 
 This result is reassuring, because the strongest signals broadly agree with established
 cardiovascular knowledge rather than depending on unexpected patterns in the data.
@@ -195,10 +205,12 @@ better **diet quality** were associated with lower calculated cardiovascular ris
 quality and physical activity are almost tied when each is measured on its own — which is why
 they appear together in the ranking above — but when the models are asked which information
 they actually depend on, physical activity comes out ahead, and it carries the largest
-protective weight of any lifestyle measurement in the risk-group model.
+protective weight of any measured-on-a-scale factor in the risk-group model. Not smoking
+counts for more still, but that is a yes/no answer rather than a dial a patient can turn
+gradually.
 
 This is important from a patient-care perspective, because these factors may provide useful
-targets for lifestyle counselling. However, the current analysis demonstrates **association,
+targets for lifestyle counseling. However, the current analysis demonstrates **association,
 not causation**. It does not prove that increasing activity or improving diet will directly
 cause the calculated risk score or real cardiovascular risk to fall.
 
@@ -358,9 +370,10 @@ most from human review.
 **Prioritize blood-pressure management.** Blood pressure was the dominant risk signal in the
 dataset and should therefore receive particular attention in follow-up.
 
-**Focus lifestyle counselling on actionable factors.** Physical activity, daily steps, and
-diet quality were among the strongest modifiable factors identified. Wearable-device
-information such as daily step counts may provide useful additional signal.
+**Focus lifestyle counseling on actionable factors.** Smoking status was the strongest
+modifiable factor by a wide margin, followed by physical activity, daily steps, and diet
+quality. Wearable-device information such as daily step counts may provide useful additional
+signal.
 
 ---
 
@@ -397,8 +410,9 @@ score. The analysis found that:
 - Risk scores could be reproduced with relatively small error.
 - Approximately **95%** of patients were assigned to the correct risk category.
 - Approximately **98%** of High-risk patients were identified.
-- **Blood pressure** was by far the strongest factor.
-- Physical activity, daily steps, and diet quality were the most important modifiable factors.
+- **Blood pressure** was by far the strongest of the measured values.
+- **Smoking** was the strongest modifiable factor, ahead of physical activity, daily steps,
+  and diet quality.
 
 The most important conclusion, however, is not that this is ready for clinical use. It should
 be considered a **promising triage concept that now requires validation against real

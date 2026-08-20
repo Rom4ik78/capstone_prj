@@ -27,7 +27,7 @@ the notebook and in [`README.md`](README.md):
 Resting heart rate and sleep sit with the wearables because that is how a tracker supplies
 them, which is the distinction the research question turns on.
 
-> **Provenance.** This is a modelled/synthetic dataset: `heart_disease_risk_score` is a
+> **Provenance.** This is a modeled/synthetic dataset: `heart_disease_risk_score` is a
 > derived score rather than an observed clinical outcome, and `risk_category` bins it
 > deterministically (Low < 25 ≤ Medium < 55 ≤ High). Because the target is generated from the
 > features, models score very high (R² ≈ 0.98) — this reflects recovery of the underlying
@@ -44,7 +44,7 @@ them, which is the distinction the research question turns on.
 
 Everything is close to symmetric except `alcohol_units_per_week` (skew ≈ 1.9) — the one
 feature that clearly asks for a log transform. The target is censored: 482 patients (8.8%)
-sit exactly on the 0 floor, a detail that comes back as a modelling problem in finding 2.
+sit exactly on the 0 floor, a detail that comes back as a modeling problem in finding 2.
 
 ![Correlation between measurements and risk score](images/correlation_heatmap.png)
 
@@ -65,10 +65,11 @@ never-smokers, and a family history shifts the mean by ≈ 9 points.
 
 ![How each measurement separates the risk classes](images/class_separation_boxplots.png)
 
-The four strongest continuous drivers separate Low / Medium / High on their own, which is the
-first hint that a linear decision boundary will be enough. The models' own ranking of the
-inputs is related but *not* identical to this one — see finding 5, where the two are compared
-directly.
+Systolic BP, cholesterol, BMI and age separate Low / Medium / High on their own, which is the
+first hint that a linear decision boundary will be enough. Diastolic BP outranks BMI and age
+on |r| but is left out of these two figures, because at r ≈ 0.91 with systolic it would only
+redraw the same panel. The models' own ranking of the inputs is related but *not* identical to
+this one — see finding 5, where the two are compared directly.
 
 ---
 
@@ -78,7 +79,8 @@ directly.
 
 - Verified no missing values and no duplicate patients; all values clinically plausible.
 - Encoded `risk_category` into ordered labels (Low → 0, Medium → 1, High → 2).
-- Train/test split performed before evaluation (stratified for classification).
+- Train/test split performed before any fitting or preprocessing (stratified for
+  classification), so no transformer ever sees the test rows.
 
 ### Feature engineering
 
@@ -91,18 +93,20 @@ identically at train and inference time via `engineer_features`.
   `activity_level`, `alcohol_category`, capturing thresholds that raw values miss.
 - **Lifestyle indicators** — `sleep_deficit`, `sedentary`, `healthy_lifestyle_score`,
   `risk_factor_count`, `lifestyle_index`.
-- **Ratios & interactions** — `stress_sleep_ratio`, `stress_activity_ratio` (divide-by-zero
-  guarded to NaN for the imputer — 417 patients report 0 activity hours), plus `age_bmi`,
-  `age_systolic_bp`, `stress_sleep`, `stress_activity`.
+- **Ratios & interactions** — `stress_sleep_ratio`, `stress_activity_ratio` (the divisor here
+  can be zero — 417 patients report 0 activity hours — so it is guarded to NaN for the
+  imputer; `sleep_hours` never reaches 0, so `stress_sleep_ratio` needs no guard), plus
+  `age_bmi`, `age_systolic_bp`, `stress_sleep`, `stress_activity`.
 - **Nonlinear / log transforms** — `age_squared`, `bmi_squared`, `cholesterol_squared`,
   `log_alcohol`, `log_daily_steps`.
 
 ### Preprocessing
 
 `StandardScaler` for continuous features · `OneHotEncoder` for categoricals · median
-`SimpleImputer` on the continuous and ordinal blocks (a no-op everywhere except the two
-divide-by-zero-guarded ratios, the only NaNs in the matrix) — all inside a scikit-learn
-`Pipeline` + `ColumnTransformer` so every transformer fits on training data only.
+`SimpleImputer` on the continuous and ordinal blocks (a no-op everywhere except
+`stress_activity_ratio`, whose 417 guarded values are the only NaNs in the matrix) — all
+inside a scikit-learn `Pipeline` + `ColumnTransformer` so every transformer fits on training
+data only.
 
 ---
 
@@ -190,10 +194,10 @@ cross-check, since a missed High-risk patient is the expensive error.
 ### 1. Tuning changed almost nothing on the regression track — and that is the result
 
 All four linear variants land on CV R² 0.9789, differing only in the fifth decimal. Ridge
-picked `alpha=1` and Lasso `alpha=0.001` — the weakest penalties on offer — so
-cross-validation effectively asked for *no* regularization. With 4,400 training rows against
-~50 encoded columns there is little to over-fit, and the tie resolves to the simplest
-candidate.
+picked `alpha=1` and Lasso `alpha=0.001` — penalties weak enough to barely bend the fit, from
+grids reaching to 1000 and 1 respectively — so cross-validation effectively asked for *no*
+regularization. With 4,400 training rows against ~50 encoded columns there is little to
+over-fit, and the tie resolves to the simplest candidate.
 
 The flexible models are strictly *worse*: Random Forest (R² 0.966), KNN (0.943) and a pruned
 Decision Tree (0.941) all lose, and the forest costs ~20 s of search against 0.7 s. Trees
@@ -215,7 +219,7 @@ patients are predicted within ±5 risk points with no fan or curvature in the re
 
 ### 3. Classification tuning gave a real, if modest, gain — and a simpler model
 
-L1-penalised Logistic Regression lifts macro F1 from the baseline **0.949 → 0.956** and
+L1-penalized Logistic Regression lifts macro F1 from the baseline **0.949 → 0.956** and
 balanced accuracy from **0.951 → 0.958**. The L1 penalty also zeroes **55%** of the encoded
 coefficients, so the tuned model is *simpler* than the untuned baseline as well as better. A
 linear-kernel SVM is a close second at 0.954 — and the fact that the SVM grid chose
@@ -283,23 +287,35 @@ which inputs matter but not in which direction; that is what the coefficients be
 ![Model coefficients](images/model_coefficients.png)
 
 The coefficients tell the same story in signed form. The largest *magnitudes* in both models
-belong to the smoking dummies and `family_history_heart_disease` — one-hot shifts relative to
-their reference level, so they are not on the same scale as the standardized continuous
-features. Among the scaled terms, `age_systolic_bp` (age × systolic BP) is the largest
-positive coefficient in the regression, followed by `age_bmi`, `bmi_squared` and
+belong to the two smoking dummies (one-hot shifts against the `Current` reference level) and
+`family_history_heart_disease` (a passthrough 0/1 flag, so its coefficient is the shift from
+no family history to a family history). Neither is on the same scale as the standardized
+continuous features, so they are read separately. Among the scaled terms, `age_systolic_bp`
+(age × systolic BP) is the largest positive coefficient in the regression — second overall,
+between the two smoking dummies — followed by `age_bmi`, `bmi_squared` and
 `cholesterol_squared`; each interaction outranks the raw measurements it is built from, which
 matches clinical intuition: risk compounds when age, pressure and body mass rise together
 rather than adding up independently.
 
 Elevated blood pressure, cholesterol, BMI and age push risk up; smoking and family history add
 substantially; physical activity and diet quality pull it down. Not smoking is the single
-largest protective weight in the classifier; among the continuous modifiable measures the
-**wearable-device** signals lead, with physical activity carrying the largest negative
-coefficient of that group (roughly four times diet quality's).
+largest protective weight in the classifier. Among the modifiable measurements,
+`physical_activity_hours_per_week` is the clear leader — the only one to reach the
+classifier's top ten, at −2.61 per standard deviation against roughly −1.6 per standard
+deviation for `diet_quality_score`. The other two **wearable-device** signals do *not* follow
+it: in the tuned classifier `daily_steps` (+0.36) and `sleep_hours` (+0.18) carry small
+positive weights, their protective association from the EDA having been absorbed by the
+collinear activity and lifestyle terms. Activity is the wearable signal that survives the
+model, not the wearable block as a whole.
 
-> **Reading the coefficients honestly.** Continuous features are standardized inside the
-> pipeline, so their coefficients compare as "risk points per standard deviation"; the one-hot
-> columns are 0/1 dummies and read as "shift relative to the omitted reference level". The
+> **Reading the coefficients honestly.** The `ColumnTransformer` leaves the columns on three
+> different scales, so their coefficients are not interchangeable. Continuous and engineered-
+> continuous features are standardized, so they compare as "risk points per standard
+> deviation". The one-hot columns are 0/1 dummies and read as "shift relative to the omitted
+> reference level", as do the passthrough binary flags (`family_history_heart_disease`,
+> `sleep_deficit`, `sedentary`). The ordinals `stress_level` and `diet_quality_score` are
+> imputed but **not** scaled, so theirs read as "risk points per point on the 1–10 scale" —
+> multiply by their SD (≈ 2.3) before setting them beside a standardized coefficient. The
 > engineered interaction and squared terms are also strongly collinear with the raw features
 > they are built from, so a single raw coefficient (`age`, `bmi`) can come out negative while
 > the feature's *total* effect is clearly positive. Coefficients describe the fitted surface,
